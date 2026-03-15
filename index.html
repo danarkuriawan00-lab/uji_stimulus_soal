@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Asesmen SDN 1 Gondang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #0284c7;
+            --secondary-blue: #93c5fd;
+            --accent-green: #10b981;
+            --bg-gray: #f3f4f6;
+        }
+
+        body {
+            background-color: var(--bg-gray);
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            max-height: 850px;
+            background-color: #f8fafc;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 640px) {
+            .app-container {
+                height: 90vh;
+                border-radius: 24px;
+            }
+        }
+
+        .scrollable-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .font-sahabat {
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 0.1em;
+            background: linear-gradient(to bottom, #1e293b, #334155);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(1px 1px 0px rgba(255,255,255,0.3));
+        }
+
+        .login-card {
+            background-color: var(--secondary-blue);
+            border-radius: 20px;
+            padding: 40px 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-masuk {
+            background-color: var(--accent-green);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-nav {
+            background-color: var(--primary-blue);
+            border-radius: 12px;
+            color: white;
+            padding: 12px 24px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .option-item {
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            background-color: white;
+        }
+
+        .selected-option {
+            background-color: #dbeafe !important;
+            border-color: #3b82f6 !important;
+            transform: translateX(8px);
+        }
+
+        #loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            color: white;
+        }
+
+        .input-field {
+            background-color: var(--primary-blue);
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            padding: 14px;
+            border-radius: 12px;
+            width: 100%;
+            outline: none;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 380px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .number-box {
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+
+        .box-answered { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+        .box-current { border: 2px solid #3b82f6; color: #3b82f6; }
+
+        .question-image {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            background: #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+    <div id="loading-overlay">
+        <div class="animate-spin rounded-full h-14 w-14 border-4 border-blue-400 border-t-transparent mb-4"></div>
+        <p class="font-bold text-lg">Mengirim Jawaban...</p>
+    </div>
+
+    <div class="scrollable-content">
+        <!-- Login Screen -->
+        <div id="login-screen" class="flex flex-col items-center">
+            <div class="mt-8 mb-6">
+                <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiUAgnz3M-C0b4aP4NCccOVpRTBjimetBgZhyphenhyphenkGcMIcG3YY7RhacnjOZFFonylLQGbQ0LQHR7n4cOk7XN8mDb9YmRrXgJi5q7yZCEEKpQ4CYuB9WaZLCNw35_qVPvcRTizOMvZXsYVqmAOSfxDv9bUmpB9z_-2G3ecR_C1CONgsQ5-5U5NA2B9rpU4zfJnZ/w200-h200/sdn%20gng%201.png" alt="Logo SDN 1 Gondang" class="w-24 h-24 object-contain">
+            </div>
+
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-bold text-gray-900 leading-tight uppercase">Sistem Asesmen</h1>
+                <h2 class="text-5xl font-black mb-2 font-sahabat uppercase">Sahabat</h2>
+                <p class="text-[9px] text-gray-500 font-medium tracking-widest uppercase">
+                    Hasil Amanah Berprestasi Akurat & Terpercaya
+                </p>
+            </div>
+
+            <div class="w-full login-card">
+                <div class="space-y-4">
+                    <input type="text" id="name" placeholder="NAMA LENGKAP" class="input-field uppercase">
+                    <input type="number" id="absen" placeholder="NOMOR ABSEN" class="input-field">
+                    <button onclick="startExam()" class="w-full py-4 mt-4 rounded-xl btn-masuk text-white font-bold text-lg shadow-lg uppercase">
+                        Mulai Ujian
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Screen -->
+        <div id="exam-screen" class="hidden flex flex-col h-full">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase">
+                    Soal <span id="current-number">1</span> / <span id="total-questions">0</span>
+                </span>
+                <span id="timer" class="text-gray-700 font-mono font-bold text-xs bg-white px-3 py-1 rounded-lg border">00:00</span>
+            </div>
+            
+            <div id="question-area" class="flex-grow">
+                <div class="bg-white rounded-2xl p-5 shadow-sm mb-5 border-b-4 border-blue-100">
+                    <div id="image-container"></div>
+                    <p id="question-text" class="text-base font-bold text-gray-800 leading-relaxed"></p>
+                </div>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+
+            <div class="mt-8 p-4 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                <p class="text-[9px] font-bold text-gray-400 uppercase mb-2">Navigasi</p>
+                <div id="navigation-grid" class="number-grid"></div>
+            </div>
+
+            <div class="flex justify-between items-center mt-6 pb-6 gap-3">
+                <button onclick="prevQuestion()" id="prev-btn" class="btn-nav flex-1 py-3 text-sm">Kembali</button>
+                <button onclick="handleNext()" class="btn-nav flex-1 py-3 text-sm" id="next-btn">Lanjut</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h3 class="text-lg font-bold mb-2">Selesai Ujian?</h3>
+        <p class="text-gray-500 text-xs mb-6" id="unanswered-text"></p>
+        <div class="flex gap-3">
+            <button onclick="hideConfirm()" class="flex-1 py-3 border rounded-xl font-bold text-gray-400">Batal</button>
+            <button onclick="finishExam()" class="flex-1 py-3 bg-green-500 text-white rounded-xl font-bold">Kirim</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbz1sq6Ks2rC3lIdcA3i9TRLPebUdny0st73zmcZXI7HVVSZ63hxJWsz3_rVOH3L0gdO/exec'; 
+
+    // DATA SOAL DENGAN FORMAT BARU (GAMBAR & OPSI ARRAY)
+    const soal = [
+        {
+            gambar: "https://awsimages.detik.net.id/community/media/visual/2023/10/14/diagram-batang.jpeg?w=800",
+            text: "Berdasarkan diagram di atas, hasil dari 25 × 4 adalah ...",
+            opsi: ["80", "90", "100", "75"],
+            jawaban: "100" // Kunci jawaban harus sesuai teks di dalam opsi
+        },
+        {
+            gambar: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-hdgRQFl1uQ3-kSMLT7DVvwYJf__XdaXeNQ&s", // Kosongkan jika tidak ada gambar
+            text: "Hewan yang memakan tumbuhan disebut dengan istilah...",
+            opsi: ["Karnivora", "Herbivora", "Omnivora", "Insektivora"],
+            jawaban: "Herbivora"
+        },
+        {
+            gambar: "https://wondermindedu.com/wp-content/uploads/2025/07/pengertian-ekosistem-scaled.webp", // Contoh gambar ekosistem
+            text: "Hubungan saling ketergantungan antara makhluk hidup dan lingkungan disebut...",
+            opsi: ["Ekosistem", "Populasi", "Komunitas", "Habitat"],
+            jawaban: "Ekosistem"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let userAnswers = {}; // Menyimpan teks jawaban yang dipilih
+    let userData = { name: '', absen: '' };
+    let startTime;
+    let timerInterval;
+
+    function startExam() {
+        userData.name = document.getElementById('name').value.trim();
+        userData.absen = document.getElementById('absen').value.trim();
+        if (!userData.name || !userData.absen) { alert("Isi Nama & Absen!"); return; }
+
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('exam-screen').classList.remove('hidden');
+        document.getElementById('total-questions').innerText = soal.length;
+        
+        startTime = new Date();
+        timerInterval = setInterval(updateTimer, 1000);
+        renderQuestion();
+    }
+
+    function updateTimer() {
+        const diff = Math.floor((new Date() - startTime) / 1000);
+        const m = Math.floor(diff / 60).toString().padStart(2, '0');
+        const s = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+        const q = soal[currentQuestionIndex];
+        document.getElementById('current-number').innerText = currentQuestionIndex + 1;
+        document.getElementById('question-text').innerText = q.text;
+        
+        // Handle Gambar
+        const imgContainer = document.getElementById('image-container');
+        imgContainer.innerHTML = q.gambar ? `<img src="${q.gambar}" class="question-image" alt="Soal Gambar">` : '';
+
+        // Handle Opsi
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        const abjad = ['A', 'B', 'C', 'D'];
+        q.opsi.forEach((optText, index) => {
+            const isSelected = userAnswers[currentQuestionIndex] === optText;
+            const div = document.createElement('div');
+            div.className = `option-item p-4 rounded-xl font-semibold flex items-center shadow-sm ${isSelected ? 'selected-option' : ''}`;
+            div.innerHTML = `
+                <div class="w-7 h-7 rounded-full flex items-center justify-center mr-3 text-xs ${isSelected ? 'bg-blue-600 text-white' : 'bg-gray-100 text-blue-600'}">
+                    ${abjad[index]}
+                </div>
+                <span class="text-sm">${optText}</span>
+            `;
+            div.onclick = () => { 
+                userAnswers[currentQuestionIndex] = optText; 
+                renderQuestion(); 
+            };
+            container.appendChild(div);
+        });
+
+        renderNavGrid();
+        document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+        document.getElementById('prev-btn').style.opacity = currentQuestionIndex === 0 ? '0.5' : '1';
+        document.getElementById('next-btn').innerText = currentQuestionIndex === soal.length - 1 ? "Selesai" : "Lanjut";
+    }
+
+    function renderNavGrid() {
+        const grid = document.getElementById('navigation-grid');
+        grid.innerHTML = '';
+        soal.forEach((_, i) => {
+            const box = document.createElement('div');
+            box.className = `number-box ${i === currentQuestionIndex ? 'box-current' : ''} ${userAnswers[i] ? 'box-answered' : ''}`;
+            box.innerText = i + 1;
+            box.onclick = () => { currentQuestionIndex = i; renderQuestion(); };
+            grid.appendChild(box);
+        });
+    }
+
+    function handleNext() {
+        if (currentQuestionIndex < soal.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion();
+        } else {
+            const answeredCount = Object.keys(userAnswers).length;
+            const remaining = soal.length - answeredCount;
+            document.getElementById('unanswered-text').innerHTML = remaining > 0 ? `<span class="text-red-500">Peringatan: ${remaining} soal belum dijawab!</span>` : "Semua sudah dijawab. Kirim?";
+            document.getElementById('confirm-modal').style.display = 'flex';
+        }
+    }
+
+    function prevQuestion() { if (currentQuestionIndex > 0) { currentQuestionIndex--; renderQuestion(); } }
+    function hideConfirm() { document.getElementById('confirm-modal').style.display = 'none'; }
+
+    async function finishExam() {
+        hideConfirm();
+        clearInterval(timerInterval);
+        document.getElementById('loading-overlay').style.display = 'flex';
+
+        let correctCount = 0;
+        soal.forEach((q, i) => { if (userAnswers[i] === q.jawaban) correctCount++; });
+        const finalScore = Math.round((correctCount / soal.length) * 100);
+
+        const payload = new URLSearchParams();
+        payload.append('nama', userData.name);
+        payload.append('absen', userData.absen);
+        payload.append('skor', finalScore);
+        payload.append('durasi', document.getElementById('timer').innerText);
+
+        try {
+            await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: payload });
+            showResult(finalScore, correctCount);
+        } catch (e) {
+            showResult(finalScore, correctCount);
+        } finally {
+            document.getElementById('loading-overlay').style.display = 'none';
+        }
+    }
+
+    function showResult(score, correctCount) {
+        document.getElementById('exam-screen').innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center py-10">
+                <div class="text-6xl font-black text-blue-600 mb-4">${score}</div>
+                <h1 class="text-xl font-bold mb-6">Ujian Selesai!</h1>
+                <div class="bg-white rounded-2xl p-6 w-full shadow-sm border space-y-3 mb-8">
+                    <div class="flex justify-between text-sm"><span>Benar:</span><span class="font-bold text-green-600">${correctCount}</span></div>
+                    <div class="flex justify-between text-sm"><span>Salah:</span><span class="font-bold text-red-500">${soal.length - correctCount}</span></div>
+                </div>
+                <button onclick="location.reload()" class="btn-nav w-full py-4 uppercase">Tutup</button>
+            </div>
+        `;
+    }
+</script>
+</body>
+</html>
